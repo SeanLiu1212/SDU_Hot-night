@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cooler Home: An Actionable Heat Resilience Platform for Subdivided Units</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --primary-dark: #115e59;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --sleep: #1d4ed8;
+      --sleep-light: #dbeafe;
+      --purple: #6d28d9;
+      --purple-light: #ede9fe;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --safe: #15803d;
+      --safe-bg: #dcfce7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "PingFang HK", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 56px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      color: #ffffff;
+      padding: 22px 20px 28px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15);
+    }
+
+    header h1 {
+      font-size: 1.42rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      opacity: 0.92;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* 實時室內外溫度監測視窗 */
+    .live-weather-widget {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-top: -18px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .widget-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .widget-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      background-color: #ef4444;
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .widget-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .widget-district-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+
+    .widget-district-selector label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .widget-district-selector select {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .temp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .temp-box {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .temp-box.indoor {
+      background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+      border-color: #fed7aa;
+    }
+
+    .temp-box.outdoor {
+      background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+      border-color: #99f6e4;
+    }
+
+    .temp-box.diff {
+      background: #f8fafc;
+    }
+
+    .temp-label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .temp-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .temp-main {
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .indoor .temp-main { color: #c2410c; }
+    .outdoor .temp-main { color: #0f766e; }
+
+    .temp-sub {
+      font-size: 0.84rem;
+      color: #475569;
+    }
+
+    .alert-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .alert-high { background: var(--danger-bg); color: var(--danger); }
+
+    /* 步驟進度條 */
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .step-item {
+      flex: 1;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .step-item.active { color: var(--primary); }
+    .step-item.done { color: var(--safe); }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 0.82rem;
+      margin-bottom: 3px;
+    }
+
+    .step-item.active .step-num { background: var(--primary); color: #ffffff; }
+    .step-item.done .step-num { background: var(--safe); color: #ffffff; }
+
+    /* 卡片與精簡按鈕 */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      font-size: 0.96rem;
+    }
+
+    .dim-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: var(--primary-dark);
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+    }
+
+    .option-btn {
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 13px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .option-btn:hover {
+      border-color: var(--primary);
+      background: #f0fdfa;
+    }
+
+    .option-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .nav-btns {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 22px;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 11px 22px;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .hidden { display: none !important; }
+
+    /* 結果頁面 */
+    .risk-banner {
+      padding: 18px 20px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .risk-banner.high { background: var(--danger-bg); border: 1.5px solid #fca5a5; color: #991b1b; }
+    .risk-banner.medium { background: var(--warn-bg); border: 1.5px solid #fcd34d; color: #92400e; }
+    .risk-banner.low { background: var(--safe-bg); border: 1.5px solid #86efac; color: #166534; }
+
+    .risk-score-num {
+      font-size: 1.9rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* Thermal Persona & 三元脆弱性卡片 */
+    .persona-card {
+      background: #ffffff;
+      border: 1.5px solid #ddd6fe;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(109, 40, 217, 0.05);
+    }
+
+    .persona-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .persona-badge {
+      display: inline-block;
+      background: var(--purple-light);
+      color: var(--purple);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .persona-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .persona-desc {
+      font-size: 0.88rem;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+
+    .triad-bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .triad-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .triad-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .section-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .badge-comfort { background: var(--accent-light); color: #9a3412; }
+    .badge-sleep { background: var(--sleep-light); color: #1e40af; }
+
+    /* 2x2 圖文建議網格：突顯視覺圖示與精簡重點 */
+    .advice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .advice-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .advice-illus {
+      background: #f8fafc;
+      padding: 12px 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      height: 112px;
+    }
+
+    .advice-body {
+      padding: 12px 14px;
+    }
+
+    .advice-body h4 {
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .advice-body p {
+      font-size: 0.85rem;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+
+    .advice-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #0f766e;
+    }
+
+    /* 社區避暑空間清單 */
+    .cooling-space-box {
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .cooling-space-header {
+      margin-bottom: 12px;
+    }
+
+    .cooling-space-header h4 {
+      font-size: 1.02rem;
+      color: var(--primary-dark);
+    }
+
+    .space-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .space-item {
+      background: #ffffff;
+      border: 1px solid #ccfbf1;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .space-type {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--primary);
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .space-type.shelter { background: #ea580c; }
+
+    .space-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin-bottom: 4px;
+    }
+
+    .space-detail {
+      font-size: 0.82rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <h1>Cooler Home: An Actionable Heat Resilience Platform for Subdivided Units</h1>
+      <p>香港分間樓宇單位（劏房）室內熱風險評估與降溫支援平台</p>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- 實時室內外溫度監測視窗 -->
+    <section class="live-weather-widget" aria-label="實時地區室內外溫度監測視窗">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="live-dot"></span>
+          <span class="widget-title">本區實時室內外溫度監測</span>
+        </div>
+        <div class="widget-district-selector">
+          <label for="liveDistrictSelect">所在地區：</label>
+          <select id="liveDistrictSelect" onchange="syncDistrict(this.value)">
+            <option value="堅尼地城">堅尼地城</option>
+            <option value="西營盤" selected>西營盤</option>
+            <option value="觀塘">觀塘</option>
+            <option value="深水埗">深水埗</option>
+            <option value="荃灣">荃灣</option>
+            <option value="香港仔">香港仔</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="temp-grid">
+        <div class="temp-box indoor">
+          <div class="temp-label">🏠 本區劏房推算室內溫度</div>
+          <div class="temp-value-row">
+            <span class="temp-main" id="liveIndoorTemp">34.6°C</span>
+            <span class="temp-sub">濕度 <strong id="liveIndoorRh">78%</strong></span>
+          </div>
+        </div>
+
+        <div class="temp-box outdoor">
+          <div class="temp-label">🌤️ 本區天文台室外氣溫</div>
+          <div class="temp-value-row">
+            <span class="temp-main" id="liveOutdoorTemp">31.4°C</span>
+            <span class="temp-sub">濕度 <strong id="liveOutdoorRh">74%</strong></span>
+          </div>
+        </div>
+
+        <div class="temp-box diff">
+          <div class="temp-label">⚠️ 室內外溫差</div>
+          <div class="temp-value-row">
+            <span class="temp-main" id="liveTempDiff" style="color:#dc2626;">+3.2°C</span>
+          </div>
+          <span class="alert-pill alert-high" id="liveHeatBadge">酷熱警告生效中｜室內顯著蓄熱</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟導航列 -->
+    <div class="stepper" id="stepperNav">
+      <div class="step-item active" id="nav-step-1" onclick="goToStep(1)">
+        <div class="step-num">1</div>
+        <div>地區與單位</div>
+      </div>
+      <div class="step-item" id="nav-step-2" onclick="goToStep(2)">
+        <div class="step-num">2</div>
+        <div>居住與降溫條件</div>
+      </div>
+      <div class="step-item" id="nav-step-3" onclick="goToStep(3)">
+        <div class="step-num">3</div>
+        <div>健康與社區資源</div>
+      </div>
+      <div class="step-item" id="nav-step-4" onclick="goToStep(4)">
+        <div class="step-num">4</div>
+        <div>畫像與圖文指引</div>
+      </div>
+    </div>
+
+    <!-- 第一步：地區與單位（Exposure 基礎） -->
+    <section class="card" id="step-1">
+      <div class="card-title">第一步：選擇所在地區及單位環境 <span class="dim-tag">Exposure · 居住暴露</span></div>
+
+      <div class="form-group">
+        <label class="form-label">1. 所在地區</label>
+        <div class="option-grid" id="districtOptions">
+          <button type="button" class="option-btn" data-val="堅尼地城" onclick="selectSingle('district', this)">堅尼地城</button>
+          <button type="button" class="option-btn selected" data-val="西營盤" onclick="selectSingle('district', this)">西營盤</button>
+          <button type="button" class="option-btn" data-val="觀塘" onclick="selectSingle('district', this)">觀塘</button>
+          <button type="button" class="option-btn" data-val="深水埗" onclick="selectSingle('district', this)">深水埗</button>
+          <button type="button" class="option-btn" data-val="荃灣" onclick="selectSingle('district', this)">荃灣</button>
+          <button type="button" class="option-btn" data-val="香港仔" onclick="selectSingle('district', this)">香港仔</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">2. 單位類型</label>
+        <div class="option-grid">
+          <button type="button" class="option-btn selected" data-val="rooftop" onclick="selectSingle('housing', this)">天台屋／頂層單位</button>
+          <button type="button" class="option-btn" data-val="subdivided" onclick="selectSingle('housing', this)">一般樓層劏房</button>
+          <button type="button" class="option-btn" data-val="cage_cubicle" onclick="selectSingle('housing', this)">板間房／床位寓所</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">3. 窗戶與日照</label>
+        <div class="option-grid">
+          <button type="button" class="option-btn selected" data-val="west" onclick="selectSingle('sun', this)">向西／有西斜</button>
+          <button type="button" class="option-btn" data-val="east_south" onclick="selectSingle('sun', this)">向東／向南</button>
+          <button type="button" class="option-btn" data-val="no_window" onclick="selectSingle('sun', this)">無對外窗／面向天井</button>
+        </div>
+      </div>
+
+      <div class="nav-btns">
+        <span></span>
+        <button type="button" class="btn btn-primary" onclick="goToStep(2)">下一步 →</button>
+      </div>
+    </section>
+
+    <!-- 第二步：居住與降溫條件（Exposure: House Condition & Cooling） -->
+    <section class="card hidden" id="step-2">
+      <div class="card-title">第二步：單位通風與降溫條件 <span class="dim-tag">Exposure · 房屋與設備</span></div>
+
+      <div class="form-group">
+        <label class="form-label">1. 冷氣機使用情況</label>
+        <div class="option-grid">
+          <button type="button" class="option-btn" data-val="none" onclick="selectSingle('ac', this)">沒有冷氣機</button>
+          <button type="button" class="option-btn selected" data-val="save_power" onclick="selectSingle('ac', this)">有冷氣機但甚少開</button>
+          <button type="button" class="option-btn" data-val="night_only" onclick="selectSingle('ac', this)">每晚睡覺開冷氣機</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">2. 室內通風與蓄熱狀況（可多選）</label>
+        <div class="option-grid">
+          <button type="button" class="option-btn selected" data-val="fan" onclick="toggleMulti('vent', this)">有電風扇／抽氣扇</button>
+          <button type="button" class="option-btn" data-val="cross_wind" onclick="toggleMulti('vent', this)">開門窗有對流風</button>
+          <button type="button" class="option-btn selected" data-val="heat_trap" onclick="toggleMulti('vent', this)">傍晚牆身仍燙手／局促</button>
+          <button type="button" class="option-btn" data-val="small_area" onclick="toggleMulti('vent', this)">面積狹小且煮食同室</button>
+        </div>
+      </div>
+
+      <div class="nav-btns">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(1)">← 上一步</button>
+        <button type="button" class="btn btn-primary" onclick="goToStep(3)">下一步 →</button>
+      </div>
+    </section>
+
+    <!-- 第三步：健康敏感度（Sensitivity）與社會資源（Adaptive Capacity） -->
+    <section class="card hidden" id="step-3">
+      <div class="card-title">第三步：住戶健康與支援資源自評</div>
+
+      <div class="form-group">
+        <label class="form-label">1. 健康與睡眠敏感度（可多選） <span class="dim-tag">Sensitivity · Health & Psychological</span></label>
+        <div class="option-grid">
+          <button type="button" class="option-btn selected" data-val="elderly" onclick="toggleMulti('sensitivity', this)">65歲或以上長者</button>
+          <button type="button" class="option-btn" data-val="children" onclick="toggleMulti('sensitivity', this)">同住兒童／嬰幼兒</button>
+          <button type="button" class="option-btn" data-val="chronic" onclick="toggleMulti('sensitivity', this)">高血壓／心肺等長期病</button>
+          <button type="button" class="option-btn selected" data-val="poor_sleep" onclick="toggleMulti('sensitivity', this)">酷熱易失眠或情緒煩躁</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">2. 經濟與社區支援資源（可多選） <span class="dim-tag">Adaptive Capacity · Socioeconomic & Community</span></label>
+        <div class="option-grid">
+          <button type="button" class="option-btn selected" data-val="bill_burden" onclick="toggleMulti('adaptive', this)">電費負擔重／不敢開冷氣</button>
+          <button type="button" class="option-btn selected" data-val="solo" onclick="toggleMulti('adaptive', this)">獨居／日間無人照應</button>
+          <button type="button" class="option-btn" data-val="day_worker" onclick="toggleMulti('adaptive', this)">日間外出上班／晚上才回家</button>
+          <button type="button" class="option-btn" data-val="use_center" onclick="toggleMulti('adaptive', this)">熟悉附近社區客廳／避暑中心</button>
+        </div>
+      </div>
+
+      <div class="nav-btns">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(2)">← 上一步</button>
+        <button type="button" class="btn btn-primary" onclick="generateResults()">生成 Thermal Persona 與圖文指引 ✓</button>
+      </div>
+    </section>
+
+    <!-- 第四步：評估結果 + Thermal Persona + 熱舒適圖文 + 睡眠質素圖文 -->
+    <div id="step-4" class="hidden">
+
+      <div class="risk-banner high" id="riskBanner">
+        <div>
+          <div style="font-size:0.84rem; font-weight:700;">綜合熱脆弱性評估</div>
+          <h2 id="riskTitle" style="font-size:1.35rem; margin:2px 0;">高度熱風險</h2>
+          <p id="riskSummary" style="font-size:0.9rem;">西營盤天台屋／頂層單位受西斜蓄熱影響顯著，建議優先執行以下降溫措施。</p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.8rem; font-weight:700;">熱負荷指數</div>
+          <div class="risk-score-num" id="riskScore">86 / 100</div>
+        </div>
+      </div>
+
+      <!-- Thermal Persona & 三元脆弱性結構 -->
+      <section class="persona-card">
+        <div class="persona-header">
+          <div>
+            <span class="persona-badge" id="personaCode">SDU Thermal Persona · P1</span>
+            <div class="persona-name" id="personaTitle">高危獨居／長期病患長者群組</div>
+          </div>
+          <span class="alert-pill alert-high" id="personaTag">優先關懷與夜間防熱</span>
+        </div>
+        <p class="persona-desc" id="personaDesc">
+          長時間留守高蓄熱單位且對高溫與熱夜最敏感，受限於電費或獨居照應，急需日間社區避暑分流與低耗電降溫支援。
+        </p>
+
+        <div class="triad-bars">
+          <div class="triad-item">
+            <div class="triad-top">
+              <span>🏠 居住暴露 (Exposure)</span>
+              <span id="expScoreText" style="color:#ea580c;">高負荷 (85%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="expBar" style="width:85%; background:#ea580c;"></div>
+            </div>
+          </div>
+
+          <div class="triad-item">
+            <div class="triad-top">
+              <span>❤️ 健康敏感度 (Sensitivity)</span>
+              <span id="senScoreText" style="color:#dc2626;">高敏感 (80%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="senBar" style="width:80%; background:#dc2626;"></div>
+            </div>
+          </div>
+
+          <div class="triad-item">
+            <div class="triad-top">
+              <span>🤝 適應資源缺口 (Adaptive Gap)</span>
+              <span id="adpScoreText" style="color:#6d28d9;">資源受限 (78%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="adpBar" style="width:78%; background:#6d28d9;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 板塊一：熱舒適提升建議（精簡圖文 + 本區避暑空間） -->
+      <section class="card">
+        <span class="section-badge badge-comfort">一、提升日間及傍晚「熱舒適」措施</span>
+
+        <div class="advice-grid">
+          <!-- 圖文 1 -->
+          <div class="advice-card">
+            <div class="advice-illus">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="12" width="54" height="22" rx="4" fill="#0284c7"/>
+                <text x="37" y="27" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">26°C</text>
+                <circle cx="66" cy="64" r="14" fill="#0f766e"/>
+                <text x="66" y="68" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">風扇</text>
+                <path d="M 68 24 Q 115 26 165 20" stroke="#0284c7" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/>
+                <path d="M 84 62 L 165 44" stroke="#0f766e" stroke-width="2.5" fill="none"/>
+                <polygon points="165,44 157,42 160,49" fill="#0f766e"/>
+                <text x="132" y="78" font-size="10" fill="#0369a1" text-anchor="middle" font-weight="bold">冷空氣循環全屋</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>冷氣 26°C ＋ 風扇向上吹</h4>
+              <p>風扇置於冷氣下方斜向上吹，加快冷氣擴散，省電兼體感再降 2°C。</p>
+              <span class="advice-tag">省電約 25%</span>
+            </div>
+          </div>
+
+          <!-- 圖文 2 -->
+          <div class="advice-card">
+            <div class="advice-illus">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="30" cy="28" r="13" fill="#f97316"/>
+                <line x1="48" y1="32" x2="84" y2="44" stroke="#f97316" stroke-width="2.5"/>
+                <rect x="90" y="14" width="8" height="64" fill="#94a3b8"/>
+                <rect x="100" y="14" width="6" height="64" fill="#fde047" stroke="#ca8a04"/>
+                <path d="M 86 44 L 58 28" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 2"/>
+                <text x="148" y="42" font-size="10" fill="#1e293b" text-anchor="middle" font-weight="bold">反光隔熱貼</text>
+                <text x="148" y="58" font-size="10" fill="#0f766e" text-anchor="middle" font-weight="bold">＋遮光簾</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>西斜窗貼隔熱膜＋拉窗簾</h4>
+              <p>下午 1–6 時阻隔陽光直射，減少牆身與室內家具吸熱升溫。</p>
+              <span class="advice-tag">阻擋 70% 熱輻射</span>
+            </div>
+          </div>
+
+          <!-- 圖文 3 -->
+          <div class="advice-card">
+            <div class="advice-illus">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <rect x="24" y="22" width="44" height="44" rx="6" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+                <circle cx="46" cy="44" r="14" fill="#0f766e"/>
+                <text x="46" y="48" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">抽氣</text>
+                <path d="M 76 36 L 122 36" stroke="#ea580c" stroke-width="2.5"/>
+                <polygon points="122,36 114,32 114,40" fill="#ea580c"/>
+                <path d="M 76 52 L 122 52" stroke="#0284c7" stroke-width="2.5"/>
+                <polygon points="122,52 114,48 114,56" fill="#0284c7"/>
+                <text x="152" y="48" font-size="10" fill="#1e293b" text-anchor="middle" font-weight="bold">排走濕熱氣</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>煮食洗澡開抽氣＋濕毛巾抹身</h4>
+              <p>即時抽走水蒸氣防悶熱；用濕毛巾擦拭頸部及手臂快速帶走體熱。</p>
+              <span class="advice-tag">即時降濕散熱</span>
+            </div>
+          </div>
+
+          <!-- 圖文 4 -->
+          <div class="advice-card">
+            <div class="advice-illus">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <rect x="28" y="24" width="60" height="48" rx="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="58" y="46" font-size="10" fill="#115e59" text-anchor="middle" font-weight="bold">社區客廳</text>
+                <text x="58" y="60" font-size="9" fill="#0f766e" text-anchor="middle">免費冷氣</text>
+                <text x="138" y="42" font-size="10" fill="#1e293b" text-anchor="middle" font-weight="bold">12:00 – 19:00</text>
+                <text x="138" y="58" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="bold">外出避開高溫</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>酷熱午後前往社區避暑空間</h4>
+              <p>最熱時段前往附近社區客廳或避暑中心休息，既涼快又節省家中電費。</p>
+              <span class="advice-tag">免費冷氣設施</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 本區可獲得之避暑空間（Cooling Spaces） -->
+        <div class="cooling-space-box">
+          <div class="cooling-space-header">
+            <h4>📍 <span id="districtSpaceTitle">西營盤</span> 附近社區避暑空間（地點及開放時間）</h4>
+          </div>
+          <div class="space-list" id="coolingSpaceList"></div>
+        </div>
+      </section>
+
+      <!-- 板塊二：睡眠質素提升建議（精簡圖文措施） -->
+      <section class="card">
+        <span class="section-badge badge-sleep">二、提升夜間「睡眠質素」措施</span>
+
+        <div class="advice-grid" style="margin-bottom:0;">
+          <!-- 睡眠圖文 1 -->
+          <div class="advice-card">
+            <div class="advice-illus" style="background:#eff6ff;">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <line x1="18" y1="72" x2="172" y2="72" stroke="#94a3b8" stroke-width="2"/>
+                <path d="M 22 24 L 78 56 L 130 56 L 168 48" stroke="#1d4ed8" stroke-width="3" fill="none"/>
+                <text x="50" y="22" font-size="9" fill="#dc2626" font-weight="bold">睡前預冷 45 分鐘</text>
+                <text x="126" y="44" font-size="9" fill="#1d4ed8" text-anchor="middle" font-weight="bold">定時2小時＋風扇</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>睡前預冷 45 分鐘＋定時關機</h4>
+              <p>睡前先開冷氣吸走床褥餘熱，設 2 小時定時關機並開風扇接力循環。</p>
+              <span class="advice-tag" style="background:#dbeafe; color:#1e40af;">安度首4小時深眠</span>
+            </div>
+          </div>
+
+          <!-- 睡眠圖文 2 -->
+          <div class="advice-card">
+            <div class="advice-illus" style="background:#eff6ff;">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <rect x="25" y="48" width="140" height="20" rx="5" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.5"/>
+                <rect x="30" y="38" width="32" height="10" rx="3" fill="#fff" stroke="#2563eb"/>
+                <path d="M 75 30 Q 90 18 105 30" stroke="#0284c7" stroke-width="2" fill="none"/>
+                <path d="M 115 30 Q 130 18 145 30" stroke="#0284c7" stroke-width="2" fill="none"/>
+                <text x="95" y="83" font-size="10" fill="#1e3a8a" text-anchor="middle" font-weight="bold">竹蓆／透氣涼墊散熱</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>改用竹蓆或透氣網格涼墊</h4>
+              <p>減少海綿床褥積聚背部熱氣與汗濕，降低半夜熱醒次數。</p>
+              <span class="advice-tag" style="background:#dbeafe; color:#1e40af;">減少背部悶熱</span>
+            </div>
+          </div>
+
+          <!-- 睡眠圖文 3 -->
+          <div class="advice-card">
+            <div class="advice-illus" style="background:#eff6ff;">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="52" cy="44" r="18" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                <text x="52" y="48" font-size="10" fill="#1e40af" text-anchor="middle" font-weight="bold">37°C</text>
+                <text x="130" y="40" font-size="10" fill="#1e293b" text-anchor="middle" font-weight="bold">睡前微溫水沖涼</text>
+                <text x="130" y="56" font-size="9" fill="#dc2626" text-anchor="middle">切忌直接沖冰水</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>睡前 30 分鐘微溫水淋浴</h4>
+              <p>微溫水助血管擴張散熱；避免冰水沖身令毛孔收縮反致體內積熱。</p>
+              <span class="advice-tag" style="background:#dbeafe; color:#1e40af;">促進體表散熱</span>
+            </div>
+          </div>
+
+          <!-- 睡眠圖文 4 -->
+          <div class="advice-card">
+            <div class="advice-illus" style="background:#eff6ff;">
+              <svg width="190" height="92" viewBox="0 0 190 92" xmlns="http://www.w3.org/2000/svg">
+                <rect x="38" y="24" width="24" height="42" rx="4" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+                <line x1="38" y1="38" x2="62" y2="38" stroke="#0284c7" stroke-width="2"/>
+                <text x="125" y="40" font-size="10" fill="#1e293b" text-anchor="middle" font-weight="bold">床頭備水＋純棉睡衣</text>
+                <text x="125" y="56" font-size="9" fill="#0f766e" text-anchor="middle">睡前飲半杯水防脫水</text>
+              </svg>
+            </div>
+            <div class="advice-body">
+              <h4>床頭備水及穿寬鬆純棉衣物</h4>
+              <p>睡前飲半杯室溫水防夜間脫水心悸，穿寬鬆吸汗棉質衣物助排汗。</p>
+              <span class="advice-tag" style="background:#dbeafe; color:#1e40af;">夜間防脫水護心</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="nav-btns">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(3)">← 修改選項</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">列印／儲存指引</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const districtWeatherData = {
+      "堅尼地城": {
+        indoorTemp: "33.8°C", indoorRh: "76%",
+        outdoorTemp: "31.1°C", outdoorRh: "73%",
+        diff: "+2.7°C", badge: "酷熱警告生效中｜室內較悶熱"
+      },
+      "西營盤": {
+        indoorTemp: "34.6°C", indoorRh: "78%",
+        outdoorTemp: "31.4°C", outdoorRh: "74%",
+        diff: "+3.2°C", badge: "酷熱警告生效中｜室內顯著蓄熱"
+      },
+      "觀塘": {
+        indoorTemp: "35.1°C", indoorRh: "77%",
+        outdoorTemp: "31.8°C", outdoorRh: "72%",
+        diff: "+3.3°C", badge: "極端酷熱提醒｜石屎建築餘熱難散"
+      },
+      "深水埗": {
+        indoorTemp: "35.4°C", indoorRh: "79%",
+        outdoorTemp: "32.0°C", outdoorRh: "75%",
+        diff: "+3.4°C", badge: "極端酷熱提醒｜唐樓群通風較弱"
+      },
+      "荃灣": {
+        indoorTemp: "34.3°C", indoorRh: "78%",
+        outdoorTemp: "31.5°C", outdoorRh: "75%",
+        diff: "+2.8°C", badge: "酷熱警告生效中｜市中心午後濕熱"
+      },
+      "香港仔": {
+        indoorTemp: "33.9°C", indoorRh: "77%",
+        outdoorTemp: "31.2°C", outdoorRh: "74%",
+        diff: "+2.7°C", badge: "酷熱警告生效中｜午後西斜需遮陽"
+      }
+    };
+
+    const districtCoolingSpaces = {
+      "堅尼地城": [
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "西環社區客廳（鄰近堅尼地城）",
+          address: "西環德輔道西259-269號銀行大廈2樓",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "2180 5380"
+        },
+        {
+          type: "臨時避暑中心",
+          isShelter: true,
+          name: "西營盤社區綜合大樓社區會堂",
+          address: "西營盤高街2號西營盤社區綜合大樓3樓",
+          hours: "酷熱天氣警告生效期間全日開放（22:30 – 08:00 供應被鋪留宿）",
+          phone: "2572 8427"
+        }
+      ],
+      "西營盤": [
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "西營盤社區客廳",
+          address: "西營盤威利蔴街6號威華商業中心地下及1樓2號舖及地下6號舖",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "3709 9415"
+        },
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "西環社區客廳",
+          address: "西營盤德輔道西259-269號銀行大廈2樓",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "2180 5380"
+        },
+        {
+          type: "臨時避暑中心",
+          isShelter: true,
+          name: "西營盤社區綜合大樓社區會堂",
+          address: "西營盤高街2號西營盤社區綜合大樓3樓",
+          hours: "酷熱天氣警告生效期間全日開放（22:30 – 08:00 供應被鋪留宿）",
+          phone: "2572 8427"
+        }
+      ],
+      "觀塘": [
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "裕民坊社區客廳",
+          address: "觀塘康寧道11號地舖（近裕民坊）",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "2343 2255"
+        },
+        {
+          type: "臨時避暑中心",
+          isShelter: true,
+          name: "藍田（西區）社區中心",
+          address: "觀塘藍田啟田道71號",
+          hours: "酷熱天氣警告生效期間全日開放（22:30 – 08:00 供應被鋪留宿）",
+          phone: "2572 8427"
+        }
+      ],
+      "深水埗": [
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "深水埗社區客廳",
+          address: "深水埗福華街188號1樓",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "2946 2500"
+        },
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "南昌社區客廳",
+          address: "深水埗南昌街1號地下及1樓1A及1B舖",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "6892 2736"
+        },
+        {
+          type: "臨時避暑中心",
+          isShelter: true,
+          name: "石硤尾社區會堂",
+          address: "深水埗石硤尾邨42座地下",
+          hours: "酷熱天氣警告生效期間全日開放（22:30 – 08:00 供應被鋪留宿）",
+          phone: "2572 8427"
+        }
+      ],
+      "荃灣": [
+        {
+          type: "社區客廳",
+          isShelter: false,
+          name: "荃灣社區客廳",
+          address: "荃灣青山公路457號華懋荃灣廣場5樓全層",
+          hours: "星期一至日及公眾假期 11:00 – 22:00",
+          phone: "3579 4576"
+        },
+        {
+          type: "臨時避暑中心",
+          isShelter: true,
+          name: "梨木樹社區會堂",
+          address: "荃灣梨木樹邨康樹樓地下",
+          hours: "酷熱天氣警告生效期間全日開放（22:30 – 08:00 供應被鋪留宿）",
+          phone: "2572 8427"
+        }
+      ],
+      "香港仔": [
+        {
+          type: "臨時避暑中心",
+          isShelter: true,
+          name: "利東社區會堂",
+          address: "香港仔鴨脷洲利東邨",
+          hours: "酷熱天氣警告生效期間全日開放（22:30 – 08:00 供應被鋪留宿）",
+          phone: "2572 8427"
+        },
+        {
+          type: "社區冷氣設施",
+          isShelter: false,
+          name: "香港仔公共圖書館自修室",
+          address: "香港仔大道203號香港仔市政大廈3樓",
+          hours: "星期一至六 09:00 – 20:00（星期四 12:00 開放；星期日 09:00 – 17:00）",
+          phone: "3550 5540"
+        }
+      ]
+    };
+
+    const userState = {
+      district: "西營盤",
+      housing: "rooftop",
+      sun: "west",
+      ac: "save_power",
+      vent: ["fan", "heat_trap"],
+      sensitivity: ["elderly", "poor_sleep"],
+      adaptive: ["bill_burden", "solo"]
+    };
+
+    function syncDistrict(districtName) {
+      userState.district = districtName;
+      document.getElementById("liveDistrictSelect").value = districtName;
+
+      document.querySelectorAll("#districtOptions .option-btn").forEach(btn => {
+        btn.classList.toggle("selected", btn.getAttribute("data-val") === districtName);
+      });
+
+      const data = districtWeatherData[districtName];
+      if (data) {
+        document.getElementById("liveIndoorTemp").textContent = data.indoorTemp;
+        document.getElementById("liveIndoorRh").textContent = data.indoorRh;
+        document.getElementById("liveOutdoorTemp").textContent = data.outdoorTemp;
+        document.getElementById("liveOutdoorRh").textContent = data.outdoorRh;
+        document.getElementById("liveTempDiff").textContent = data.diff;
+        document.getElementById("liveHeatBadge").textContent = data.badge;
+      }
+
+      renderCoolingSpaces(districtName);
+      if (!document.getElementById("step-4").classList.contains("hidden")) {
+        generateResults();
+      }
+    }
+
+    function selectSingle(category, btn) {
+      btn.parentElement.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      const val = btn.getAttribute("data-val");
+      userState[category] = val;
+      if (category === "district") syncDistrict(val);
+    }
+
+    function toggleMulti(category, btn) {
+      btn.classList.toggle("selected");
+      const selectedVals = [];
+      btn.parentElement.querySelectorAll(".option-btn.selected").forEach(b => {
+        selectedVals.push(b.getAttribute("data-val"));
+      });
+      userState[category] = selectedVals;
+    }
+
+    function goToStep(stepNum) {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`step-${i}`).classList.add("hidden");
+        const nav = document.getElementById(`nav-step-${i}`);
+        nav.classList.remove("active");
+        nav.classList.toggle("done", i < stepNum);
+      }
+      document.getElementById(`step-${stepNum}`).classList.remove("hidden");
+      document.getElementById(`nav-step-${stepNum}`).classList.add("active");
+      window.scrollTo({ top: 120, behavior: "smooth" });
+    }
+
+    function renderCoolingSpaces(districtName) {
+      document.getElementById("districtSpaceTitle").textContent = districtName;
+      const spaces = districtCoolingSpaces[districtName] || [];
+      document.getElementById("coolingSpaceList").innerHTML = spaces.map(sp => `
+        <div class="space-item">
+          <span class="space-type ${sp.isShelter ? 'shelter' : ''}">${sp.type}</span>
+          <div class="space-name">${sp.name}</div>
+          <div class="space-detail">
+            <strong>地址：</strong>${sp.address}<br/>
+            <strong>開放時間：</strong>${sp.hours}<br/>
+            <strong>電話：</strong>${sp.phone}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function determinePersona(expPct, senPct, adpPct) {
+      const hasElderlyOrChronic = userState.sensitivity.includes("elderly") || userState.sensitivity.includes("chronic");
+      const hasChildren = userState.sensitivity.includes("children");
+      const isDayWorker = userState.adaptive.includes("day_worker");
+      const hasBillBurden = userState.adaptive.includes("bill_burden") || userState.ac === "save_power";
+
+      if (hasElderlyOrChronic && (userState.adaptive.includes("solo") || senPct >= 65)) {
+        return {
+          code: "SDU Thermal Persona · P1",
+          title: "高危獨居／長期病患長者群組",
+          tag: "優先關懷與夜間防熱",
+          desc: "長時間留守高蓄熱單位且對高溫與熱夜最敏感，受限於電費或獨居照應，急需日間社區避暑分流與低耗電降溫支援。"
+        };
+      }
+      if (userState.housing === "rooftop" || userState.sun === "no_window" || expPct >= 80) {
+        return {
+          code: "SDU Thermal Persona · P2",
+          title: "極端悶熱居所住戶（頂層／無窗蓄熱型）",
+          tag: "房屋熱負荷極高",
+          desc: "受天台日曬、西斜或無對外窗影響，傍晚及夜間室內外溫差顯著，重點在於隔熱降溫與睡前快速散熱。"
+        };
+      }
+      if (hasChildren || hasBillBurden) {
+        return {
+          code: "SDU Thermal Persona · P3",
+          title: "慳電節能型家庭／育兒住戶",
+          tag: "電費敏感與兒童護眠",
+          desc: "顧慮高昂電費而減少開冷氣，同時需兼顧兒童或同住家人夜間睡眠舒適，適合「冷氣定時＋風扇循環」及社區客廳分流。"
+        };
+      }
+      if (isDayWorker) {
+        return {
+          code: "SDU Thermal Persona · P4",
+          title: "日間在職夜歸住戶",
+          tag: "夜間餘熱與睡眠恢復",
+          desc: "日間外出工作避開午後酷熱，但晚間回家時單位積聚全日餘熱，重點在於快速通風換氣與提升夜間深睡質素。"
+        };
+      }
+      return {
+        code: "SDU Thermal Persona · P5",
+        title: "一般穩健型住戶",
+        tag: "常規防熱與節能維持",
+        desc: "具備一定通風與降溫調節能力，建議在酷熱天氣警告期間維持善用風扇對流與睡前補水習慣。"
+      };
+    }
+
+    function generateResults() {
+      // 1. Exposure 計算
+      let expPct = 35;
+      if (userState.housing === "rooftop") expPct += 28;
+      else if (userState.housing === "cage_cubicle") expPct += 22;
+      else expPct += 12;
+
+      if (userState.sun === "west") expPct += 14;
+      else if (userState.sun === "no_window") expPct += 12;
+
+      if (userState.vent.includes("heat_trap")) expPct += 8;
+      if (userState.vent.includes("small_area")) expPct += 6;
+      if (userState.vent.includes("cross_wind")) expPct -= 10;
+      expPct = Math.max(25, Math.min(96, expPct));
+
+      // 2. Sensitivity 計算
+      let senPct = 30;
+      if (userState.sensitivity.includes("elderly")) senPct += 24;
+      if (userState.sensitivity.includes("chronic")) senPct += 22;
+      if (userState.sensitivity.includes("children")) senPct += 16;
+      if (userState.sensitivity.includes("poor_sleep")) senPct += 14;
+      senPct = Math.max(20, Math.min(95, senPct));
+
+      // 3. Adaptive Capacity Gap 計算
+      let adpPct = 30;
+      if (userState.ac === "none") adpPct += 24;
+      else if (userState.ac === "save_power") adpPct += 14;
+
+      if (userState.adaptive.includes("bill_burden")) adpPct += 18;
+      if (userState.adaptive.includes("solo")) adpPct += 16;
+      if (userState.adaptive.includes("use_center")) adpPct -= 12;
+      adpPct = Math.max(20, Math.min(95, adpPct));
+
+      const score = Math.round(expPct * 0.4 + senPct * 0.35 + adpPct * 0.25);
+
+      // 更新風險橫幅
+      const banner = document.getElementById("riskBanner");
+      const title = document.getElementById("riskTitle");
+      const summary = document.getElementById("riskSummary");
+      document.getElementById("riskScore").textContent = `${score} / 100`;
+
+      const housingMap = {
+        rooftop: "天台屋／頂層單位",
+        subdivided: "一般樓層劏房",
+        cage_cubicle: "板間房／床位寓所"
+      };
+
+      banner.className = "risk-banner " + (score >= 70 ? "high" : score >= 50 ? "medium" : "low");
+      if (score >= 70) title.textContent = "高度熱風險";
+      else if (score >= 50) title.textContent = "中度熱風險";
+      else title.textContent = "低度熱風險";
+
+      summary.textContent = `${userState.district}（${housingMap[userState.housing]}）目前推算室內溫度達 ${districtWeatherData[userState.district].indoorTemp}，已為你匹配專屬 Thermal Persona 與降溫方案。`;
+
+      // 更新 Thermal Persona 與三元進度條
+      const persona = determinePersona(expPct, senPct, adpPct);
+      document.getElementById("personaCode").textContent = persona.code;
+      document.getElementById("personaTitle").textContent = persona.title;
+      document.getElementById("personaTag").textContent = persona.tag;
+      document.getElementById("personaDesc").textContent = persona.desc;
+
+      document.getElementById("expScoreText").textContent = `${expPct >= 70 ? '高負荷' : expPct >= 45 ? '中負荷' : '低負荷'} (${expPct}%)`;
+      document.getElementById("expBar").style.width = `${expPct}%`;
+
+      document.getElementById("senScoreText").textContent = `${senPct >= 70 ? '高敏感' : senPct >= 45 ? '中敏感' : '低敏感'} (${senPct}%)`;
+      document.getElementById("senBar").style.width = `${senPct}%`;
+
+      document.getElementById("adpScoreText").textContent = `${adpPct >= 70 ? '資源受限' : adpPct >= 45 ? '資源一般' : '資源充足'} (${adpPct}%)`;
+      document.getElementById("adpBar").style.width = `${adpPct}%`;
+
+      renderCoolingSpaces(userState.district);
+      goToStep(4);
+    }
+
+    syncDistrict("西營盤");
+  </script>
+</body>
+</html>
